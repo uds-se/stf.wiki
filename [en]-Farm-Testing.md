@@ -1,5 +1,5 @@
 # Farm Testing
-![Alt Text](img/FarmTesting.gif)
+![Farm Testing Demo](img/FarmTesting.gif?raw=true)
 
 
 # Running a test
