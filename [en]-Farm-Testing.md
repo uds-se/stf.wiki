@@ -5,7 +5,7 @@
 # Running a test
 In order to run a test, navigate to `Testing -> Run`. Additionally, a certain setup is necessary:
 *  Select at least one device in the `Devices` menu bar. Make sure all devices are listed under `Devices`.
-*  Select a testing tool configuration under `Tools`. See ... for how to add a custom testing tool.
+*  Select a testing tool configuration under `Tools`. See [Adding a custom testing tool](#adding-a-custom-testing-tool) for adding one.
 *  Under `Configuration` you can specify the number of total tests and the number of retries on failure. You can also pass additional tool parameter in the text area. **Note:** You should not configure here the output or input directory or device serial number. This highly depends on your overall setup, but these are parameters which should be managed by the Docker setup. The device serial number will be passed as parameter by the farm.
 *  Under `APK` you can upload a single Android .apk file or a .zip archive containing multiple Android .apk files.
 *  If all the former mentioned conditions are satisfied, you can run the test.
