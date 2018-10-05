@@ -1,3 +1,7 @@
+# Farm Testing
+![Alt Text](img/FarmTesting.gif)
+
+
 # Running a test
 In order to run a test, navigate to `Testing -> Run`. Additionally, a certain setup is necessary:
 *  Select at least one device in the `Devices` menu bar. Make sure all devices are listed under `Devices`.
@@ -11,7 +15,7 @@ In order to run a test, navigate to `Testing -> Run`. Additionally, a certain se
 # Adding a custom testing tool
 When navigating to `Testing -> Run` you can add over the +-Button a custom testing tool with the following properties:
 *  **Name:** A name of the length 3 to 20 alphanumeric lowercase characters. The alphanumeric lowercase character constraint is necessary, because the name is used to tag the Docker image, which will be created. Therefore, the name has to conform the Docker tagging policy.
-*  **Tool git repository:** The git URL for your testing tool. You can also specify private repositories by using token authentication and adjusting the URL. See [here](https://docs.gitlab.com/ee/user/profile/personal_access_tokens.html) for how to generate a personal access token on GitLab. A URL with token authentication in GitLab most likely looks like `https://oauth2:<TOKEN>@<YOUR-REPOSITORY>.git`, but this may vary from version to version.
+*  **Tool git repository:** The git URL for your testing tool. You can also specify private repositories by using token authentication and adjusting the URL. See [here](https://docs.gitlab.com/ee/user/profile/personal_access_tokens.html) for how to generate a personal access token for GitLab. A URL with token authentication in GitLab most likely looks like `https://oauth2:<TOKEN>@<YOUR-REPOSITORY>.git`, but this may vary from GitLab version to version. See [here](https://help.github.com/articles/creating-a-personal-access-token-for-the-command-line/) for how to generate a personal access token for GitHub. A URL with token authentication in GitHub looks like `https://<USERNAME>:<TOKEN>@github.com/<YOUR-REPOSITORY>.git`.
 *  **Git commit or branch:** The desired commit or branch for the specified testing tool.
 *  **Additional parameters:** Optional additional parameters you would like to pass to your Docker environment. This may be useful if you want to define certain properties like dependencies.
 *  **Docker repository for the execution environment:** The URL for the Docker repository specifying the environment and setup in which the testing tool will be executed. This can be a git URL or URL to a Docker Hub repository, everything that conforms to [Docker building with a URL](https://docs.docker.com/engine/reference/commandline/build/#build-with-url).
