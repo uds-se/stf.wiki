@@ -31,7 +31,7 @@ The test job overview shows all executed test jobs with the corresponding id, st
 # Software Architecture
 
 ## Test job execution
-The following depicts the test job execution in detail. It is assumed that the user executed a test like described in [Running a test](#running-a-test) with $n$ devices, number of total runs $k$ and the overall number of retries on failure $r$.
+The following depicts the test job execution in detail. It is assumed that the user executed a test like described in [Running a test](#running-a-test) with _n_ devices, number of total runs _k_ and the overall number of retries on failure _r_.
 1.  If a .zip archive was uploaded, it will be unzipped.
 2.  **Building the Docker image**: The Docker image will be built based on the provided Docker repository. The (1) name, (2) tool git repository and (3) tool git commit or branch will be passed as build arguments:
     ```Bash
@@ -42,7 +42,7 @@ The following depicts the test job execution in detail. It is assumed that the u
     -q -t "${DOCKER_IMAGE_TAG}" ${TESTING_TOOL_DOCKER_REPOSITORY}
     ```
 
-    The intention is to do as much work as possible before running the container (see next step) to save execution time, because the image is only built once and the container runs at least $k$ times. Typically, in the building phase the testing tool is cloned and built.
+    The intention is to do as much work as possible before creating and starting the container (see next steps) to save execution time, because the image is only built once and the container runs at least _k_ times. Typically, in the building phase the testing tool is cloned and built.
 3.  **Creating the Docker container**: Based on the previously built Docker image the Docker container will be created by passing a (1) device serial number, (2) the additional parameters and (3) the other parameters (TODO wording and consistent naming of the different parameters):
 
     ```Bash
@@ -65,7 +65,7 @@ The following depicts the test job execution in detail. It is assumed that the u
     docker start -a ${DOCKER_CONTAINER_ID}
     ```
     
-    Produced standard output and standard error from the running container will be communicated in real-time to the frontend, so the user can follow the execution in real-time (there is a maximum of total characters which are allowed to be sent to the frontend). Depending on $n$ the test runs are executed in parallel, obviously only $n$ container can run in parallel. A pending test run will be distributed the next available device. Failing test runs are repeated $r$ times in total.
+    Produced standard output and standard error from the running container will be communicated in real-time to the frontend, so the user can follow the execution in real-time (there is a maximum of total characters which are allowed to be sent to the frontend). Depending on _n_ the test runs are executed in parallel, obviously only _n_ container can run in parallel. A pending test run will be distributed the next available device. Failing test runs are repeated _r_ times in total.
 6.  **Copying resources from the container**: When the container finishes, the content of the defined output directory will be copied to the host machine:
    
     ```Bash
@@ -75,4 +75,4 @@ The following depicts the test job execution in detail. It is assumed that the u
 7.  When all test runs finish, all results will be zipped and archived. The user can follow the execution status in real-time and sees, when the job finishes. The result is available as download.
 8.  The Docker images and containers and results will be removed in a defined time interval to prevent consuming too much storage. Currently, the clean up process will be executed once a day and removes the data older than 9 days. In future this could be defined by parameters which could be passed on the command line interface if desired.
 
-Step 3, 4, 5 and 6 will be executed between $k$ and $k + r$ times, depending on failed runs.
+Step 3, 4, 5 and 6 will be executed between _k_ and _k + r_ times, depending on failed runs.
