@@ -1,7 +1,7 @@
 # Farm Testing
 ![Farm Testing Demo](img/FarmTesting.gif?raw=true)
 
-TODO general explanation
+The testing extension provides the possibility to execute comfortably and customizable arbitrary tools for desired Android devices. By leveraging Docker the desired tool can be executed in arbitrary environments in isolated containers. The farm manages the distribution of available devices for the configured test in order to parallelize the execution. The standard output and standard error is displayed to the user in real-time to provide immediate feedback and the possibility to follow the test. After the execution finished succesfully results can be downloaded. For long running tasks and a better summary there is a test job overview.
 
 ## Running a test
 In order to run a test, navigate to `Testing -> Run`. Additionally, a certain setup is necessary:
@@ -25,7 +25,7 @@ When navigating to `Testing -> Run` you can add over the +-Button a custom testi
 ## Test job overview
 ![Farm job overview](img/JobOverview.png)
 
-The test job overview shows all executed test jobs with the corresponding id, start date, time, test configuration name, number of succesful runs / number of total runs and status. If a test job succesfully finished the test results can be downloaded. If a test job failed (e.g. in the Docker building phase) no test results can be downloaded, but the error message can be seen.
+The test job overview shows all executed test jobs with the corresponding id, start date, time, test configuration name, number of succesful runs / number of total runs and status. If a test job finished succesfully the test results can be downloaded. If a test job failed (e.g. in the Docker building phase) no test results can be downloaded, but the error message can be seen.
 
 
 # Software Architecture
@@ -82,7 +82,7 @@ Step 3, 4, 5 and 6 will be executed between _k_ and _k + r_ times, depending on 
 
 # Testing Setups
 
-## DroidMate-2: A Platform for Android Test Generation
+## DroidMate-2 (A Platform for Android Test Generation)
 [DroidMate-2](https://github.com/uds-se/droidmate) is an automated execution generator for Android apps. Use the linked DroidMate GitHub repository `https://github.com/uds-se/droidmate` as testing tool URL and `https://github.com/uds-se/droidmatedockerenv.git#farmtesting` as Docker repository URL for a DroidMate setup.
 
 ## DroidMate-2 Plug-In
