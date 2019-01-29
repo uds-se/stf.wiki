@@ -1,16 +1,18 @@
 # Farm Testing
 ![Farm Testing Demo](img/FarmTesting.gif?raw=true)
 
-The testing extension provides the possibility to execute comfortably and customizable arbitrary tools for desired Android devices. By leveraging Docker the desired tool can be executed in arbitrary environments in isolated containers. The farm manages the distribution of available devices for the configured test in order to parallelize the execution. The standard output and standard error is displayed to the user in real-time to provide immediate feedback and the possibility to follow the test. After the execution finished succesfully results can be downloaded. For long running tasks and a better summary there is a test job overview.
+The testing extension provides the possibility to execute comfortably and arbitrary tools for desired Android devices. By leveraging Docker the desired tool can be executed in fully customized environments in isolated containers. Emulators with arbitrary configuration can be spawned on demand. The farm manages the distribution of available devices for the configured test in order to parallelize the execution. The standard output and standard error is displayed to the user in real-time to provide immediate feedback and the possibility to follow the test. After the execution finished succesfully the results can be downloaded. For long running tasks and a better summary there is a test job overview.
 
-## Running a test
-In order to run a test, navigate to `Testing -> Run`. Additionally, a certain setup is necessary:
-*  Select at least one device in the `Devices` menu bar. Make sure all devices are listed under `Devices`.
+
+## Running a test job
+In order to run a test job, navigate to `Testing -> Run`. Additionally, a certain setup is necessary:
+*  If you would like to use physical devices, select the desired devices in the `Devices` menu bar. Make sure all physical devices are listed under `Devices`.
+*  If additionally or alternatively you would like to use emulators, see [Adding custom emulators](#adding-custom-emulators).
 *  Select a testing tool configuration under `Tools`. See [Adding a custom testing tool](#adding-a-custom-testing-tool) for adding one.
-*  Under `Configuration` you can specify the number of total tests and the number of retries on failure. You can also pass additional tool parameters in the text area. **Note:** You should not configure here the output or input directory or device serial number. This highly depends on your overall setup, but these are parameters which should be managed by the Docker setup. The device serial number will be passed as parameter by the farm.
-*  Under `APK` you can upload a single Android .apk file or a .zip archive containing multiple Android .apk files.
+*  Under `Configuration` you can specify the number of total test runs and the number of retries on failure. You can also pass additional tool parameters in the text area. **Note:** You should not configure here the output or input directory or device serial number. This highly depends on your overall setup, but these are parameters which should be managed by the Docker setup.
+*  Optionally, you can upload a single Android .apk file or a .zip archive containing multiple Android .apk files under `APK`. APKs might be already existing or downloaded in the container, therefore it is optional.
 *  If all the former mentioned conditions are satisfied, you can run the test.
-*  In the `Results` section a tab for each single test run, specified by the number of tests, will appear. They will update the stdout and stderr of the running container in real-time up to a certain limit of overall characters for each run. When all runs are finished the `Download test results` button appears. Once a test is executed, you can see the test in the `Testing -> Jobs` overview.
+*  In the `Results` section a tab for each single test run, specified by the number of tests, will appear. They will update the stdout and stderr of the running container in real-time up to a certain limit of overall characters for each run. When all runs are finished the `Download test results` button appears. Once a test job is executed, it is listed in the `Testing -> Jobs` overview.
 
 
 ## Adding a custom testing tool
@@ -20,6 +22,15 @@ When navigating to `Testing -> Run` you can add over the +-Button a custom testi
 *  **Git commit or branch:** The desired commit or branch for the specified testing tool.
 *  **Setup parameters:** Optional setup parameters you would like to pass to your Docker environment. This may be useful if you want to have certain additional dependencies installed in advance.
 *  **Docker repository for the execution environment:** The URL for the Docker repository specifying the environment and setup in which the testing tool will be executed. This can be a git URL or URL to a Docker Hub repository, everything that conforms to [Docker building with a URL](https://docs.docker.com/engine/reference/commandline/build/#build-with-url).
+
+
+## Adding custom emulators
+
+In the `Emulators` menu you can add custom emulators for the current test job. The following properties are supported:
+*  **System image**: The system image determines the android sdk, see [Android Developers](https://developer.android.com/studio/command-line/avdmanager). This property is equal to avdmanager's `-k "sdk_id"`. Avoid CPU architectures other than x86, because they are really slow. Make sure your executing machine allows hardware accelaration.
+*  **SD card size (MB)**: The size of the SD card image in MB. See [Android Developers](https://developer.android.com/studio/command-line/avdmanager). This property is equal to avdmanager's `-c size`.
+*  **Startup parameters**: The startup parameters for the emulator, which will be passed when starting the emulator. See [Android Developers](https://developer.android.com/studio/run/emulator-commandline) for command line parameters.
+*  **Number of emulators**: The number of emulators that will be started with this configuration.
 
 
 ## Test job overview
@@ -44,40 +55,73 @@ The following depicts the test job execution in detail. It is assumed that the u
     ```
 
     The intention is to do as much work as possible before creating and starting the container (see next steps) to save execution time, because the image is only built once and the container runs at least _k_ times. Typically, in the building phase the testing tool is cloned and built.
-3.  **Creating the Docker container**: Based on the previously built Docker image the Docker container will be created by passing a device serial number and the tool parameters:
+4.  **Prepare devices**:
+    For every selected physical device the remote connect URL will be requested. See the REST API for more details.
+    
+    For every configured emulator the [emulator Docker container](https://github.com/uds-se/droidmatedockerenv/tree/emulator) will be started:
+    ```Bash
+    docker build \
+    --build-arg SYSTEM_IMAGE="${SYSTEM_IMAGE}" \
+    --build-arg SD_CARD_SIZE=${SD_CARD_SIZE} \
+    --build-arg START_UP_PARAMETERS="${STARTUP_PARAMETERS}" -t ${UNIQUE_NAME} ${REPOSITORY}
+    docker run \
+    -dt \ # detached mode to return from the run call
+    --privileged \ # privileged mode for necessary virtualization access, see https://github.com/thyrlian/AndroidSDK/
+    --network ${DOCKER_NETWORK} \ # set the network for the communication with testing containers
+    --rm \ # remove the container after it stopped
+    --name ${UNIQUE_NAME} # name the container so that the testing container can communicate via the name, Docker will resolve the name, because of the passed network
+    ```
+    The Docker container is created for this purpose and takes care of the argument parsing, starting the adb server and starting the emulator. 
+
+
+5.  **Creating the Docker container**: Based on the previously built Docker image for the test, the Docker container will be created by the following configuration:
 
     ```Bash
-    docker create --net=host \
-    -v ${ADB_PATH_HOST}:/usr/local/bin/adb ${DOCKER_IMAGE_TAG} \
-    ${DEVICE_SERIAL_NUMBER} ${TEST_CONFIG_TOOL_PARAMETERS}
+    # Pseudo code
+    createParameters = ""
+    # The network enables communication between the emulator container and this container
+    if device is emulator then createParameters =+ "--network ${DOCKER_NETWORK} "
+    cmdParameters = ""
+    cmdParameters =+ "--toolParameters=${TOOL_PARAMETERS} "
+    cmdParameters =+ "--deviceSerialNumber=${device.getSerialNumber()} "
+    if device is emulator then cmdParameters =+ "--serverAddress=${device.getServerAddress()} "
+    if device is physical device then cmdParameters =+ "--serverAddress=${device.getRemoteConnectUrl()} "
+
+    docker create \
+    # Mount the adb keys for the remote connection to physical devices
+    -v ${ADB_KEY_DIR_PATH_HOST}/adbkey.pub:${ANDROID_DIR_CONTAINER}/adbkey.pub \
+    -v ${ADB_KEY_DIR_PATH_HOST}/adbkey:${ANDROID_DIR_CONTAINER}/adbkey \
+    --privileged
+    ${createParameters}
+    ${DOCKER_IMAGE_TAG} \
+    ${cmdParameters}
     ```
 
-    TODO explain adb mounting
-4.  **Copying resources into the container**: Afterwards all provided Android .apk files are copied into the container:
+6.  **Copying resources into the container**: Afterwards all Android .apk files are copied into the container, if any provided:
 
     ```Bash
     docker cp ${APK_FILE} ${DOCKER_CONTAINER_ID}:${DESTINATION_DOCKER_CONTAINER}
     ```
 
     Whereas `${DESTINATION_DOCKER_CONTAINER}='/root/apks'`. Files with different file extension as `.apk` will be ignored.
-5.  **Starting the Docker container**: The container will be started:
+7.  **Starting the Docker container**: The container will be started:
     
     ```Bash
     docker start -a ${DOCKER_CONTAINER_ID}
     ```
     
     Produced standard output and standard error from the running container will be communicated in real-time to the frontend, so the user can follow the execution in real-time (there is a maximum of total characters which are allowed to be sent to the frontend). Depending on _n_ the test runs are executed in parallel, obviously only _n_ container can run in parallel. A pending test run will be distributed the next available device. Failing test runs are repeated _r_ times in total.
-6.  **Copying resources from the container**: When the container finishes, the content of the defined output directory will be copied to the host machine:
+8.  **Copying resources from the container**: When the container finishes, the content of the defined output directory will be copied to the host machine:
    
     ```Bash
     docker cp ${DOCKER_CONTAINER_ID}:${OUTPUT_DIR_IN_DOCKER_CONTAINER} ${DESTINATION_HOST}
     ```
 
     Whereas `${OUTPUT_DIR_IN_DOCKER_CONTAINER}='/root/output'`.
-7.  When all test runs finish, all results will be zipped and archived. The user can follow the execution status in real-time and sees, when the job finishes. The result is available as download.
-8.  The Docker images and containers and results will be removed in a defined time interval to prevent consuming too much storage. Currently, the clean up process will be executed once a day and removes the data older than 9 days. In future this could be defined by parameters which could be passed on the command line interface if desired.
+9.  When all test runs finish, all results will be zipped and archived. The user can follow the execution status in real-time and sees, when the job finishes. The result is available as download.
+10.  The Docker images and containers and results will be removed in a defined time interval to prevent consuming too much storage. The default values trigger the process once a day and removes the data older than 9 days.
 
-Step 3, 4, 5 and 6 will be executed between _k_ and _k + r_ times, depending on failed runs.
+Step 4, 5, 6 and 7 will be executed between _k_ and _k + r_ times, depending on failed runs.
 
 
 # Testing Setups
@@ -89,6 +133,8 @@ Step 3, 4, 5 and 6 will be executed between _k_ and _k + r_ times, depending on 
 Assuming you developed a Plug-In for DroidMate-2, which uses DroidMate as Gradle dependency, you provide the URL to your repository as testing tool URL and `https://github.com/uds-se/droidmatedockerenv.git#farmtesting` as Docker repository URL for a DroidMate setup. Additionally, use `dependency=https://github.com/uds-se/droidmate` as setup parameter. The Docker setup will install every dependency with Gradle.
 
 ## Custom Setup
+TODO
+
 [See](https://github.com/uds-se/droidmatedockerenv/tree/farmtesting) as an example setup for DroidMate-2. The section [Software Architecture](#software-architecture) gives an understanding of how the Docker container for the execution environment accepts arguments and is supposed to work. The environment should include all necessary setups e.g. Android SDK, Java and environment variables.
 
 The (1) tool git repository, (2) tool git commit or branch, (3) tool name and (4) tool setup parameters will be passed as build arguments. Therefore, it is advised to clone and build the testing tool during the Docker image build phase. An example setup might look like:
@@ -137,5 +183,3 @@ echo "All passed parameters: $@"
 cd ${TOOL_PATH}
 ./testtool -device $1 -input ${APK_FOLDER_CONTAINER} -output ${TOOL_OUTPUT_FOLDER} # might want to pass further tool parameters...
 ```
-
-TODO adb mounting
