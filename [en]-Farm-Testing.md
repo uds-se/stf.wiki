@@ -4,6 +4,10 @@
 The testing extension provides the possibility to execute comfortably and arbitrary tools for desired Android devices. By leveraging Docker the desired tool can be executed in fully customized environments in isolated containers. Emulators with arbitrary configuration can be spawned on demand. The farm manages the distribution of available devices for the configured test in order to parallelize the execution. The standard output and standard error is displayed to the user in real-time to provide immediate feedback and the possibility to follow the test. After the execution finished succesfully the results can be downloaded. For long running tasks and a better summary there is a test job overview.
 
 
+## Setup and prerequisites
+The setup for the STF application itself needs to be taken. Furthermore, there must be a running Docker service (tested with Docker version 17.03.2-ce, build f5ec1e2). Ports must be opened for Docker to fetch repositories. As building and running multiple containers simultaneously is storage and computing expensive, make sure you have enough of both.
+
+
 ## Running a test job
 In order to run a test job, navigate to `Testing -> Run`. Additionally, a certain setup is necessary:
 *  If you would like to use physical devices, select the desired devices in the `Devices` menu bar. Make sure all physical devices are listed under `Devices`.
