@@ -7,6 +7,19 @@ The testing extension provides the possibility to execute comfortably and arbitr
 ## Setup and prerequisites
 The setup for the STF application itself needs to be taken. Furthermore, there must be a running Docker service (tested with Docker version 17.03.2-ce, build f5ec1e2). Ports must be opened for Docker to fetch repositories. As building and running multiple containers simultaneously is storage and computing expensive, make sure you have enough of both.
 
+Docker needs to run as non-root user. To do that, execute the next commands:
+
+```shell
+sudo groupadd docker
+sudo usermod -aG docker $ USER
+```
+
+Restart the computer so that your group membership is re-evaluated, and be sure you can run docker commands without sudo. You can test this by executing:
+
+```shell
+docker run hello-world
+```
+
 
 ## Running a test job
 In order to run a test job, navigate to `Testing -> Run`. Additionally, a certain setup is necessary:
@@ -59,7 +72,7 @@ The following depicts the test job execution in detail. It is assumed that the u
     ```
 
     The intention is to do as much work as possible before creating and starting the container (see next steps) to save execution time, because the image is only built once and the container runs at least _k_ times. Typically, in the building phase the testing tool is cloned and built.
-4.  **Prepare devices**:
+3.  **Prepare devices**:
     For every selected physical device the remote connect URL will be requested. See the REST API for more details.
     
     For every configured emulator the [emulator Docker container](https://github.com/uds-se/droidmatedockerenv/tree/emulator) will be started:
@@ -78,7 +91,7 @@ The following depicts the test job execution in detail. It is assumed that the u
     The Docker container is created for this purpose and takes care of the argument parsing, starting the adb server and starting the emulator. 
 
 
-5.  **Creating the Docker container**: Based on the previously built Docker image for the test, the Docker container will be created by the following configuration:
+4.  **Creating the Docker container**: Based on the previously built Docker image for the test, the Docker container will be created by the following configuration:
 
     ```Bash
     # Pseudo code
@@ -101,29 +114,29 @@ The following depicts the test job execution in detail. It is assumed that the u
     ${cmdParameters}
     ```
 
-6.  **Copying resources into the container**: Afterwards all Android .apk files are copied into the container, if any provided:
+5.  **Copying resources into the container**: Afterwards all Android .apk files are copied into the container, if any provided:
 
     ```Bash
     docker cp ${APK_FILE} ${DOCKER_CONTAINER_ID}:${DESTINATION_DOCKER_CONTAINER}
     ```
 
     Whereas `${DESTINATION_DOCKER_CONTAINER}='/root/apks'`. Files with different file extension as `.apk` will be ignored.
-7.  **Starting the Docker container**: The container will be started:
+6.  **Starting the Docker container**: The container will be started:
     
     ```Bash
     docker start -a ${DOCKER_CONTAINER_ID}
     ```
     
     Produced standard output and standard error from the running container will be communicated in real-time to the frontend, so the user can follow the execution in real-time (there is a maximum of total characters which are allowed to be sent to the frontend). Depending on _n_ the test runs are executed in parallel, obviously only _n_ container can run in parallel. A pending test run will be distributed the next available device. Failing test runs are repeated _r_ times in total.
-8.  **Copying resources from the container**: When the container finishes, the content of the defined output directory will be copied to the host machine:
+7.  **Copying resources from the container**: When the container finishes, the content of the defined output directory will be copied to the host machine:
    
     ```Bash
     docker cp ${DOCKER_CONTAINER_ID}:${OUTPUT_DIR_IN_DOCKER_CONTAINER} ${DESTINATION_HOST}
     ```
 
     Whereas `${OUTPUT_DIR_IN_DOCKER_CONTAINER}='/root/output'`.
-9.  When all test runs finish, all results will be zipped and archived. The user can follow the execution status in real-time and sees, when the job finishes. The result is available as download.
-10.  The Docker images and containers and results will be removed in a defined time interval to prevent consuming too much storage. The default values trigger the process once a day and removes the data older than 9 days.
+8.  When all test runs finish, all results will be zipped and archived. The user can follow the execution status in real-time and sees, when the job finishes. The result is available as download.
+9.   The Docker images and containers and results will be removed in a defined time interval to prevent consuming too much storage. The default values trigger the process once a day and removes the data older than 9 days.
 
 Step 4, 5, 6 and 7 will be executed between _k_ and _k + r_ times, depending on failed runs.
 
